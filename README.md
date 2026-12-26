@@ -2,6 +2,14 @@
 
 A clean, structured **Flask + NumPy** web application for Digital Image Processing. Users upload an RGB or grayscale image (JPG / PNG), pick the **result they want** (without needing to know algorithm names), and the Python backend applies the corresponding algorithm implemented from the course sections (`copy_of_imp27.py`).
 
+## Screenshots
+
+![DIP Studio Workspace Overview](assets/workspace-overview.png)
+
+| Available Goals | Options & Noise Testing |
+| :---: | :---: |
+| ![Goal Selector](assets/filter-goals.png) | ![Options and Noise Removal](assets/options-and-noise.png) |
+
 ## Features
 
 - **Supports RGB & Grayscale uploads** (JPG / PNG) with automatic RGB → Grayscale conversion when an algorithm requires grayscale.
