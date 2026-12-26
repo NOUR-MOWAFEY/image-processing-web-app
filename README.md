@@ -4,11 +4,11 @@ A clean, structured **Flask + NumPy** web application for Digital Image Processi
 
 ## Screenshots
 
-![DIP Studio Workspace Overview](assets/workspace-overview.png)
+![Home Page](assets/home-page.png)
 
-| Available Goals | Options & Noise Testing |
+| Filters | Filter Options |
 | :---: | :---: |
-| ![Goal Selector](assets/filter-goals.png) | ![Options and Noise Removal](assets/options-and-noise.png) |
+| ![Filters](assets/filters.png) | ![Filter Options](assets/filter-options.png) |
 
 ## Features
 
