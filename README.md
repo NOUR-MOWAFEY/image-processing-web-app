@@ -1,117 +1,96 @@
 # DIP Studio — Digital Image Processing Web Application
 
-A clean, structured **Flask + NumPy** web application for Digital Image Processing. Users upload an RGB or grayscale image (JPG / PNG), pick the **result they want** (without needing to know algorithm names), and the Python backend applies the corresponding algorithm implemented from the course sections (`copy_of_imp27.py`).
+A clean, modular Python + Flask web application that lets users upload an image (RGB or grayscale, JPG or PNG), choose the **goal** they want without memorizing algorithm names, view the original and processed images side by side, and download the result.
 
-## Screenshots
+Every algorithm is implemented directly from the course section code using NumPy and Python loops (no ready-made filter functions like `cv2.medianBlur` or `cv2.Sobel`), with each algorithm organized in its own clean function.
 
-![Home Page](assets/home-page.png)
+![DIP Studio Home](assets/Home.png)
 
-| Filters | Filter Options |
-| :---: | :---: |
-| ![Filters](assets/filters.png) | ![Filter Options](assets/filter-options.png) |
+---
 
 ## Features
 
-- **Supports RGB & Grayscale uploads** (JPG / PNG) with automatic RGB → Grayscale conversion when an algorithm requires grayscale.
-- **Goal-based interface** covering every requirement in the project PDF:
-  - Convert to grayscale (`rgb_to_gray`)
-  - Black & white / binary (`binary_threshold`)
-  - Brighter / darker (`adjust_brightness`)
-  - Improve contrast (`contrast_stretch`, `histogram_equalization`)
-  - Fix dark / bright image (`gamma_correction`)
-  - Remove noise (`median_filter`, `average_filter`)
-  - Blur / smooth (`average_filter`, `gaussian_low_pass_filter`, `butterworth_low_pass_filter`)
-  - Detect edges (`sobel_edge_detection`, `laplacian_edge_detection`)
-  - Sharpen (`butterworth_high_pass_sharpen`)
-  - Frequency filters (`ideal_low_pass_filter`, `ideal_high_pass_filter`, `gaussian_low_pass_filter`, `gaussian_high_pass_filter`)
-  - Separate objects / segmentation (`edge_based_segmentation` + hole filling, `knn_color_segmentation`)
-- **Side-by-side & interactive split-slider comparison**, plus **Download Result (PNG)** and live **256-bin intensity histograms**.
-- **All Bonus features included:**
-  - Interactive sliders for threshold, brightness bias, gamma, kernel size, cutoff radius, Butterworth order, sharpen strength, edge sensitivity, Gaussian σ, and KNN `K`.
-  - **Add Noise** buttons (Salt & Pepper and Gaussian) to test noise removal immediately.
-  - **Filter chaining** ("Chain filter on current result" / "Use Result as Input") with a live pipeline history bar and **Undo Step**.
-- **Built-in Sample Image** button so you can demo every filter immediately without hunting for a test photo.
+- **All 11 required goals**:
+  | User Goal | Algorithm(s) Used | Course Section | Function |
+  |---|---|---|---|
+  | Convert to grayscale | `0.299R + 0.587G + 0.114B` | Section 1 | `to_grayscale(img)` |
+  | Black & white (binary) | Thresholding (default `T = 128`) | Section 1 | `binary_threshold(img, threshold)` |
+  | Brighter / darker | Add bias + clip `[0–255]` | Section 2 | `adjust_brightness(img, bias)` |
+  | Improve contrast | Contrast stretching, Histogram equalization (CDF LUT) | Section 2 | `contrast_stretching(img)`, `histogram_equalization(img)` |
+  | Fix dark / bright image | Power-law gamma correction | Section 2 | `gamma_correction(img, gamma)` |
+  | Remove noise | Median filter, Average filter | Section 3 | `median_filter(img, kernel_size)`, `average_filter(img, kernel_size)` |
+  | Blur / smooth | Average filter, Gaussian LPF (FFT), Butterworth LPF (FFT) | Sections 3, 6, 7 | `average_filter`, `gaussian_low_pass`, `butterworth_low_pass` |
+  | Detect edges | Sobel (`Gx`, `Gy`), Laplacian (4-neighbor) | Section 4 | `sobel_edges(img)`, `laplacian_edges(img)` |
+  | Sharpen | Butterworth high-pass sharpening | Section 7 | `butterworth_sharpen(img, cutoff, order, strength)` |
+  | Frequency filters | Ideal, Gaussian, and Butterworth LP / HP (FFT) | Sections 6 & 7 | `ideal_low_pass`, `ideal_high_pass`, `gaussian_low_pass`, `gaussian_high_pass`, `butterworth_low_pass`, `butterworth_high_pass` |
+  | Separate objects (segmentation) | Edge-based segmentation + hole filling, KNN color segmentation (`K=3`) | Segmentation | `edge_based_segmentation(img, threshold, sigma)`, `knn_color_segmentation(img, n_neighbors, palette)` |
+
+- **Automatic RGB → Grayscale conversion** for filters that operate on grayscale images.
+- **Side-by-side comparison**: keeps the **Original** image on the left and the latest **Result** on the right with a one-click **Download** button.
+- **Bonus features included**:
+  - Interactive **parameter sliders** (threshold, brightness bias, gamma, filter size, cutoff radius, filter order, sharpen strength, edge threshold, smoothing sigma, KNN `K`).
+  - **Add noise** buttons (**Salt & Pepper** and **Gaussian**) to test denoising right inside the app.
+  - **Filter pipeline chaining** (enabled by default): stack multiple filters sequentially, remove any specific filter with its `×` button (downstream filters automatically re-run), plus **Undo**, **Use Result as Input**, and **Reset to Original**.
+  - **Expandable grayscale intensity histogram** comparison rendered offline via HTML5 `<canvas>`.
+  - **Built-in sample image** for quick demos during lab discussions.
+  - Automatic server-side resizing to a max side of `1024 px` (supporting uploads and form payloads up to `16 MB`).
+
+---
 
 ## Project Structure
 
 ```text
 DIP Project/
-├── app.py                  # Flask server & REST API routes
-├── requirements.txt        # Python dependencies
-├── README.md               # Setup & usage guide
-├── dip/
-│   ├── __init__.py
-│   ├── pipeline.py         # Maps user-friendly goals to algorithm functions & slider metadata
-│   ├── utils.py            # Image I/O, base64 encoding, convolution, noise & sample generator
-│   └── algorithms/         # Standalone DIP functions organized by section
-│       ├── __init__.py
-│       ├── basic.py            # Section 1: rgb_to_gray, binary_threshold
-│       ├── enhancement.py      # Section 2: brightness, contrast stretch, gamma, histogram eq.
-│       ├── spatial_filters.py  # Section 3: average_filter, median_filter
-│       ├── edge_detection.py   # Section 4: sobel_edge_detection, laplacian_edge_detection
-│       ├── frequency_filters.py # Sections 6 & 7: Ideal, Gaussian, Butterworth LP & HP (FFT)
-│       └── segmentation.py     # Edge-based + hole filling, KNN color segmentation
+├── app.py                     # Flask backend and API routes
+├── image_processing/
+│   ├── __init__.py            # Dispatcher (apply_goal) and package exports
+│   ├── catalog.py             # Goal/method registry (GOALS) and slider definitions
+│   ├── basic.py               # Sections 1 & 2: grayscale, binary, brightness, contrast, gamma, histogram eq
+│   ├── spatial.py             # Sections 3 & 4: average, median, Sobel, Laplacian, noise helpers
+│   ├── frequency.py           # Sections 6 & 7: FFT Ideal / Gaussian / Butterworth LP & HP, sharpening
+│   └── segmentation.py        # Edge-based segmentation + BFS hole filling, KNN color segmentation
 ├── templates/
-│   └── index.html          # Clean single-page web UI
-└── static/
-    ├── css/
-    │   └── styles.css      # Responsive styling
-    └── js/
-        └── app.js          # Upload, goal controls, chaining, histograms, download
+│   └── index.html             # Main web page
+├── static/
+│   ├── style.css              # Clean, responsive UI styles
+│   └── app.js                 # Upload, dynamic sliders, pipeline chaining, histogram, download
+├── assets/
+│   └── Home.png               # App screenshot
+├── .gitignore                 # Ignores __pycache__, *.pyc, .venv, .env
+├── requirements.txt           # Python dependencies
+└── README.md
 ```
+
+---
 
 ## Installation & Running
 
-1. Open a terminal inside the project folder:
-   ```bash
-   cd "DIP Project"
-   ```
+### 1. Create and activate a virtual environment (recommended)
 
-2. Activate the virtual environment (or create one if needed):
-   ```bash
-   # Linux / macOS
-   source .venv/bin/activate
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Linux / macOS
+# .venv\Scripts\activate         # Windows
+```
 
-   # Windows (PowerShell)
-   .venv\Scripts\Activate.ps1
-   ```
+### 2. Install dependencies
 
-   *(If `.venv` doesn't exist yet, create it with `python3 -m venv .venv` first.)*
+```bash
+pip install -r requirements.txt
+```
 
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 3. Run the web application
 
-4. Run the Flask web app:
-   ```bash
-   python app.py
-   ```
+```bash
+python app.py
+```
 
-5. Open your browser at:
-   ```text
-   http://127.0.0.1:5000
-   ```
+For local development with auto-reload and debug mode enabled:
 
-## How the Code Maps to the Sections
+```bash
+FLASK_DEBUG=1 python app.py
+```
 
-| Function (`dip/algorithms.py`) | Reference | Formula / Implementation |
-| --- | --- | --- |
-| `rgb_to_gray(img)` | Section 1 | `0.299R + 0.587G + 0.114B` |
-| `binary_threshold(img, threshold=128)` | Section 1 | `255` if `gray >= T` else `0` |
-| `adjust_brightness(img, bias=50)` | Section 2 | `clip(img + bias, 0, 255)` |
-| `contrast_stretch(img)` | Section 2 | `(c - r_min) * 255 / (r_max - r_min)` per channel |
-| `gamma_correction(img, gamma=0.5)` | Section 2 | `clip((img / 255) ** gamma * 255, 0, 255)` |
-| `histogram_equalization(img)` | Section 2 | `np.bincount` → CDF → LUT mapping |
-| `average_filter(img, kernel_size=3)` | Section 3 | `k×k` mean mask `1 / (k*k)` via `convolve2d` (per channel, edge padded) |
-| `median_filter(img, kernel_size=3)` | Section 3 | `k×k` neighborhood median per channel using NumPy slices |
-| `sobel_edge_detection(img)` | Section 4 | `Gx` & `Gy` 3×3 kernels → `sqrt(Gx² + Gy²)` normalized to `0–255` |
-| `laplacian_edge_detection(img)` | Section 4 | 4-neighbor kernel `[0,-1,0; -1,4,-1; 0,-1,0]` → `abs` normalized to `0–255` |
-| `ideal_low_pass_filter` / `ideal_high_pass_filter` | Section 6 | FFT2 + circular mask at radius `R` |
-| `gaussian_low_pass_filter` / `gaussian_high_pass_filter` | Section 6 | FFT2 + `exp(-D² / (2R²))` |
-| `butterworth_low_pass_filter` | Section 7 | FFT2 + `1 / (1 + (D / D0)^(2n))` |
-| `butterworth_high_pass_sharpen` | Section 7 | `img + strength * real(IFFT(H_hp * DFT(img)))` |
-| `edge_based_segmentation` | Segmentation | NumPy Gaussian smoothing + Sobel + threshold + BFS flood-fill hole filling |
-| `knn_color_segmentation` | Segmentation | `KNeighborsClassifier` trained on the exact Red/Green/Blue samples from the section |
+### 4. Open in your browser
 
-> **Note:** No OpenCV (`cv2.medianBlur`, `cv2.Sobel`, etc.) or `scipy.ndimage` filter functions are used anywhere in the project.
+Visit **http://127.0.0.1:5000**

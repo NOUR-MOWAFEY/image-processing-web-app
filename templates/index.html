@@ -3,39 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DIP Studio — Digital Image Processing</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <title>DIP Studio — Image Processing Web App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="18" height="18" rx="4" />
-          <circle cx="8.5" cy="8.5" r="1.6" />
-          <path d="M21 15l-4.5-4.5L7 20" />
-        </svg>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div>
+          <h1>DIP Studio</h1>
+          <p class="subtitle">Digital Image Processing Web Application</p>
+        </div>
       </div>
-      <div>
-        <h1>DIP Studio</h1>
-        <p class="subtitle">Upload an image, apply filters, and compare results</p>
-      </div>
-    </div>
 
-    <div class="topbar-actions">
-      <button type="button" id="btnSample" class="btn btn-secondary">
-        Try Sample Image
-      </button>
-      <label for="imageInput" class="btn btn-secondary">
-        Upload JPG / PNG
-      </label>
-      <button type="button" id="btnReset" class="btn btn-ghost" disabled>
-        Reset
-      </button>
+      <div class="topbar-actions">
+        <button id="btn-load-sample" class="btn btn-ghost" type="button">
+          Load Sample Image
+        </button>
+        <button id="btn-reset-all" class="btn btn-ghost" type="button" disabled>
+          Reset to Original
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="layout">
+  <main class="workspace">
     <aside class="sidebar">
       <section class="panel">
         <div class="panel-header">
@@ -43,184 +35,187 @@
           <h2>Upload Image</h2>
         </div>
 
-        <input type="file" id="imageInput" accept="image/png,image/jpeg,image/jpg" hidden />
-        <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Upload image">
-          <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
-            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
-          </svg>
-          <p class="dropzone-title">Drop JPG or PNG here</p>
-          <p class="dropzone-hint">or click to browse • RGB &amp; grayscale supported</p>
+        <label id="drop-zone" class="drop-zone" for="file-input">
+          <input id="file-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden />
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <span class="drop-title">Choose a JPG or PNG image</span>
+          <span class="drop-hint">or drag &amp; drop here</span>
+        </label>
+
+        <div id="image-meta" class="image-meta hidden">
+          <span id="meta-name" class="meta-name">image.png</span>
+          <span id="meta-dims" class="meta-pill">—</span>
+          <span id="meta-mode" class="meta-pill meta-pill-accent">—</span>
         </div>
 
-        <div id="uploadInfo" class="upload-info hidden">
-          <span id="uploadFileName" class="upload-name"></span>
-          <span id="uploadMeta" class="meta-pill"></span>
+        <div class="noise-tools">
+          <span class="mini-label">Add noise:</span>
+          <div class="noise-buttons">
+            <button id="btn-noise-sp" class="btn btn-secondary btn-sm" type="button" disabled>
+              Salt &amp; Pepper
+            </button>
+            <button id="btn-noise-gauss" class="btn btn-secondary btn-sm" type="button" disabled>
+              Gaussian
+            </button>
+          </div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-header">
           <span class="step-badge">2</span>
-          <h2>What do you want to do?</h2>
-        </div>
-        <div id="goalList" class="goal-list" role="radiogroup" aria-label="Processing goal"></div>
-      </section>
-
-      <section class="panel" id="optionsPanel">
-        <div class="panel-header">
-          <span class="step-badge">3</span>
-          <h2>Fine-Tune Options</h2>
+          <h2>Choose Goal</h2>
         </div>
 
-        <p id="goalDescription" class="goal-desc"></p>
-
-        <div id="modeWrapper" class="field hidden">
-          <label for="modeSelect" class="field-label">Style / Variant</label>
-          <select id="modeSelect" class="select-input"></select>
+        <div class="field">
+          <label for="goal-select">What would you like to do?</label>
+          <select id="goal-select" class="select"></select>
+          <p id="goal-description" class="field-hint"></p>
         </div>
 
-        <div id="paramsContainer" class="params-container"></div>
+        <div id="method-field" class="field hidden">
+          <label for="method-select">Style / Option</label>
+          <select id="method-select" class="select"></select>
+        </div>
 
-        <label class="toggle-row" title="Run the next filter on the processed result instead of the original">
-          <input type="checkbox" id="chainToggle" />
-          <span class="toggle-text">Chain filter on current result</span>
-        </label>
+        <div id="algo-preview" class="algo-preview">
+          <div class="algo-preview-top">
+            <span class="mini-label">Background algorithm</span>
+          </div>
+          <div id="algo-name" class="algo-name">—</div>
+          <div id="algo-gray-note" class="gray-note hidden">
+            RGB images are automatically converted to grayscale.
+          </div>
+        </div>
 
-        <button type="button" id="btnApply" class="btn btn-primary btn-full" disabled>
-          <span class="btn-label">Apply</span>
-          <span class="spinner hidden" aria-hidden="true"></span>
-        </button>
+        <div id="params-container" class="params-container hidden"></div>
       </section>
 
       <section class="panel">
-        <div class="panel-header">
-          <span class="step-badge badge-bonus">+</span>
-          <h2>Test Noise Removal</h2>
-        </div>
-        <p class="goal-desc">Add synthetic noise to test how well the denoise filters clean it up.</p>
-        <div class="field">
-          <div class="slider-header">
-            <label for="noiseStrength" class="field-label">Noise amount</label>
-            <span id="noiseStrengthValue" class="slider-value">5%</span>
-          </div>
-          <input type="range" id="noiseStrength" min="1" max="25" step="1" value="5" />
-        </div>
-        <div class="noise-buttons">
-          <button type="button" id="btnSaltPepper" class="btn btn-secondary btn-sm" disabled>
-            Salt &amp; Pepper
-          </button>
-          <button type="button" id="btnGaussianNoise" class="btn btn-secondary btn-sm" disabled>
-            Gaussian Noise
-          </button>
-        </div>
+        <label class="toggle-row" for="chain-toggle">
+          <input id="chain-toggle" type="checkbox" checked />
+          <span class="toggle-text">
+            <strong>Apply on top of last result</strong>
+            <small>Stack multiple filters one after another</small>
+          </span>
+        </label>
+
+        <button id="btn-apply" class="btn btn-primary btn-block" type="button" disabled>
+          <span id="btn-apply-label">Apply Filter</span>
+          <span id="btn-spinner" class="spinner hidden" aria-hidden="true"></span>
+        </button>
+
+        <div id="error-banner" class="error-banner hidden" role="alert"></div>
       </section>
     </aside>
 
-    <section class="workspace">
-      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
-
-      <div class="workspace-toolbar">
-        <div class="view-tabs" role="tablist" aria-label="Comparison mode">
-          <button type="button" class="tab-btn active" data-view="side-by-side" role="tab" aria-selected="true">
-            Side by Side
-          </button>
-          <button type="button" class="tab-btn" data-view="split" role="tab" aria-selected="false">
-            Split Compare
-          </button>
+    <section class="stage">
+      <div id="pipeline-bar" class="pipeline-bar hidden">
+        <div class="pipeline-track">
+          <span class="pipeline-label">Pipeline:</span>
+          <div id="pipeline-steps" class="pipeline-steps"></div>
         </div>
-
-        <div class="result-actions">
-          <button type="button" id="btnUndo" class="btn btn-ghost btn-sm" disabled>
-            Undo Step
-          </button>
-          <button type="button" id="btnUseResult" class="btn btn-secondary btn-sm" disabled>
+        <div class="pipeline-actions">
+          <button id="btn-use-result" class="btn btn-secondary btn-sm" type="button" disabled>
             Use Result as Input
           </button>
-          <button type="button" id="btnDownload" class="btn btn-primary btn-sm" disabled>
-            Download Result
+          <button id="btn-undo" class="btn btn-ghost btn-sm" type="button" disabled>
+            Undo
           </button>
         </div>
       </div>
 
-      <div id="historyBar" class="history-bar hidden">
-        <span class="history-label">Pipeline:</span>
-        <div id="historyChips" class="history-chips"></div>
+      <div id="empty-state" class="empty-state">
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <circle cx="9" cy="9" r="2"></circle>
+              <path d="M21 15l-5-5L5 21"></path>
+            </svg>
+          </div>
+          <h2>Upload an image to get started</h2>
+          <p>
+            Pick any goal from the left panel — no need to memorize algorithm names.
+            Both RGB and grayscale JPG/PNG images are supported.
+          </p>
+          <div class="empty-actions">
+            <button id="btn-empty-upload" class="btn btn-primary" type="button">
+              Upload Image
+            </button>
+            <button id="btn-empty-sample" class="btn btn-secondary" type="button">
+              Try Sample Image
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div id="sideBySideView" class="compare-grid">
+      <div id="compare-grid" class="compare-grid hidden">
         <article class="image-card">
-          <div class="card-header">
-            <span class="card-title" id="sourceCardTitle">Original</span>
-            <span class="meta-pill" id="sourceInfo">No image</span>
-          </div>
-          <div class="image-stage" id="originalStage">
-            <div class="empty-state" id="originalEmpty">
-              <p>Upload a JPG or PNG image, or click <strong>Try Sample Image</strong> to start.</p>
+          <header class="image-card-header">
+            <div>
+              <h3 id="input-card-title">Original Image</h3>
+              <span id="input-card-sub" class="card-sub">Source input</span>
             </div>
-            <img id="originalImg" class="hidden" alt="Original uploaded image" />
+            <span id="input-badge" class="meta-pill">—</span>
+          </header>
+          <div class="image-frame">
+            <img id="img-original" alt="Original uploaded image" />
           </div>
         </article>
 
-        <article class="image-card">
-          <div class="card-header">
-            <span class="card-title">Result</span>
-            <span class="meta-pill" id="resultInfo">Waiting</span>
-          </div>
-          <div class="image-stage" id="resultStage">
-            <div class="empty-state" id="resultEmpty">
-              <p>Pick a goal on the left and click <strong>Apply</strong>.</p>
+        <article class="image-card image-card-result">
+          <header class="image-card-header">
+            <div>
+              <h3>Result</h3>
+              <span id="result-card-sub" class="card-sub">Click “Apply Filter” to process</span>
             </div>
-            <img id="resultImg" class="hidden" alt="Processed result image" />
+            <button id="btn-download" class="btn btn-primary btn-sm" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download
+            </button>
+          </header>
+          <div class="image-frame">
+            <img id="img-result" class="hidden" alt="Processed result image" />
+            <div id="result-placeholder" class="result-placeholder">
+              Choose a goal on the left and click <strong>Apply Filter</strong>.
+            </div>
           </div>
         </article>
       </div>
 
-      <div id="splitView" class="split-card hidden">
-        <div class="card-header">
-          <span class="card-title">Drag slider to compare Before / After</span>
-          <span class="meta-pill" id="splitInfo">Upload &amp; apply a filter</span>
-        </div>
-        <div class="split-stage" id="splitStage">
-          <img id="splitOriginal" alt="Before image" />
-          <div id="splitOverlay" class="split-overlay">
-            <img id="splitResult" alt="After image" />
+      <section id="histogram-panel" class="histogram-panel hidden">
+        <button id="btn-toggle-hist" class="histogram-toggle" type="button" aria-expanded="false">
+          <span>Intensity Histogram Comparison</span>
+          <span id="hist-chevron" class="chevron">Show</span>
+        </button>
+        <div id="hist-body" class="hist-body hidden">
+          <div class="hist-card">
+            <span class="hist-title">Input Histogram (Grayscale)</span>
+            <canvas id="hist-input" width="512" height="120"></canvas>
           </div>
-          <div id="splitDivider" class="split-divider"></div>
-          <input type="range" id="splitRange" class="split-range" min="0" max="100" value="50" aria-label="Before and after comparison slider" />
-          <span class="split-badge split-badge-left">Before</span>
-          <span class="split-badge split-badge-right">After</span>
-        </div>
-      </div>
-
-      <div id="algoCard" class="algo-card hidden">
-        <div class="algo-main">
-          <span class="algo-label">Ran in backend:</span>
-          <strong id="algoName"></strong>
-          <span class="section-badge" id="algoSection"></span>
-        </div>
-        <span id="autoGrayBadge" class="gray-badge hidden">RGB → Grayscale automatically</span>
-      </div>
-
-      <section id="histogramSection" class="panel hist-panel hidden">
-        <div class="panel-header">
-          <h2>Intensity Histograms</h2>
-          <span class="hist-note">Luminance distribution (0–255)</span>
-        </div>
-        <div class="hist-grid">
-          <div class="hist-box">
-            <div class="hist-title">Input</div>
-            <canvas id="histOriginalCanvas" width="512" height="140"></canvas>
-          </div>
-          <div class="hist-box">
-            <div class="hist-title">Result</div>
-            <canvas id="histResultCanvas" width="512" height="140"></canvas>
+          <div class="hist-card">
+            <span class="hist-title">Result Histogram (Grayscale)</span>
+            <canvas id="hist-result" width="512" height="120"></canvas>
           </div>
         </div>
       </section>
     </section>
   </main>
 
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    window.DIP_GOALS = {{ goals | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
